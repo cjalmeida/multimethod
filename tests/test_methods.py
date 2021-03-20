@@ -80,19 +80,19 @@ def test_signature():
     assert signature([Any, List]) == (object, list)
     assert signature([AnyStr]) == signature([Union[bytes, str]])
     assert signature([TypeVar('T')]) == signature([object])
-    assert signature([int]) - signature([Union[int, float]]) == (0,)
+    assert signature([int]) - signature([Union[int, float]]) == (0, 0)
     assert signature([List]) <= signature([list])
     assert signature([list]) <= signature([List])
     assert signature([list]) <= signature([List[int]])
     assert signature([List[int]]) - signature([list])
-    assert signature([list]) - signature([List[int]]) == (1,)
+    assert signature([list]) - signature([List[int]]) == (0, 1)
 
     # with metaclasses:
-    assert signature([type]) - signature([type]) == (0,)
-    assert signature([type]) - signature([object]) == (1,)
+    assert signature([type]) - signature([type]) == (0, 0)
+    assert signature([type]) - signature([object]) == (0, 1)
     # using EnumMeta because it is a standard, stable, metaclass
-    assert signature([enum.EnumMeta]) - signature([object]) == (2,)
-    assert signature([Union[type, enum.EnumMeta]]) - signature([object]) == (1,)
+    assert signature([enum.EnumMeta]) - signature([object]) == (0, 2)
+    assert signature([Union[type, enum.EnumMeta]]) - signature([object]) == (0, 1)
 
 
 def test_get_type():
@@ -292,3 +292,40 @@ def test_dispatch_exception():
     with pytest.raises(DispatchError, match="test_methods.py"):
         # invalid number of args, check source file is part of the exception args
         temp(1, 1)
+
+
+def test_dispatch_priority_nargs():
+    """Number of args has precedence over specialization."""
+
+    class Base:
+        pass
+
+    class Specific(Base):
+        pass
+
+    @multimethod
+    def temp(x: Base):  # noqa
+        return f"fallback"
+
+    @multimethod
+    def temp(x: Base, y: int):  # noqa
+        return f"got y={y}"
+
+    @multimethod
+    def temp(x: Base, y: int, z: str):  # noqa
+        return f"got y={y} z={z}"
+
+    @multimethod
+    def temp(x: Specific):  # noqa
+        return temp(x, 100)
+
+    @multimethod
+    def temp(x: Specific, z: str):  # noqa
+        return temp(x, 100, z)
+
+    assert temp(Specific()) == "got y=100"
+    assert temp(Specific(), 1) == "got y=1"
+    assert temp(Specific(), "a") == "got y=100 z=a"
+    assert temp(Specific(), 1, "a") == "got y=1 z=a"
+    assert temp(Base()) == "fallback"
+

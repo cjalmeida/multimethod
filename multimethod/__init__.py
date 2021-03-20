@@ -118,8 +118,11 @@ class signature(tuple):
         return self != other and self <= other
 
     def __sub__(self, other) -> tuple:
-        """Return relative distances, assuming self >= other."""
-        return tuple(map(distance, other, self))
+        """Return relative distances, assuming self >= other and
+        nargs(self) >= nargs(other)."""
+
+        return (len(self) - len(other), *tuple(map(distance, other, self)))
+        # return tuple(map(distance, other, self))
 
 
 class multimethod(dict):
