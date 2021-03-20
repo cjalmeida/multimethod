@@ -328,4 +328,3 @@ def test_dispatch_priority_nargs():
     assert temp(Specific(), "a") == "got y=100 z=a"
     assert temp(Specific(), 1, "a") == "got y=1 z=a"
     assert temp(Base()) == "fallback"
-
