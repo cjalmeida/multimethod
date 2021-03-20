@@ -294,7 +294,7 @@ def test_dispatch_exception():
         temp(1, 1)
 
 
-def test_dispatch_priority_nargs():
+def test_dispatch_priority_nargs_simple():
     """Number of args has precedence over specialization."""
 
     class Base:
@@ -304,20 +304,27 @@ def test_dispatch_priority_nargs():
         pass
 
     @multimethod
-    def temp(x: Base):  # noqa
-        return f"fallback"
-
-    @multimethod
     def temp(x: Base, y: int):  # noqa
         return f"got y={y}"
+
+    @multimethod
+    def temp(x: Specific):  # noqa
+        return temp(x, 100)
+
+    # base case
+    assert temp(Specific()) == "got y=100"
+
+
+    ####
+    # extended scenarios
 
     @multimethod
     def temp(x: Base, y: int, z: str):  # noqa
         return f"got y={y} z={z}"
 
     @multimethod
-    def temp(x: Specific):  # noqa
-        return temp(x, 100)
+    def temp(x: Base):  # noqa
+        return f"fallback"
 
     @multimethod
     def temp(x: Specific, z: str):  # noqa
